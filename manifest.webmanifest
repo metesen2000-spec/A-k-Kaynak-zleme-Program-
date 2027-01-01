@@ -1,0 +1,10 @@
+{
+  "name": "HAREKÂT-İZ — Saha İstihbarat Akışı",
+  "short_name": "HAREKÂT-İZ",
+  "description": "Kara kuvvetleri odaklı, çevrimdışı/izole ağ (DDIL) uyumlu, harita merkezli OSINT ve istihbarat karar destek uygulaması",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0E1318",
+  "theme_color": "#0E1318",
+  "lang": "tr"
+}

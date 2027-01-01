@@ -1,0 +1,51 @@
+/* HAREKÂT-İZ — Tasarım belirteçleri (düşük parlaklıklı taktik koyu tema) */
+:root {
+  /* Yüzeyler (#0E1318 - #161D24 çekirdek bandı) */
+  --bg-0: #0B1014;
+  --bg-1: #0E1318;
+  --bg-2: #121820;
+  --bg-3: #161D24;
+  --bg-4: #1C252E;
+  --bg-hover: #1E2934;
+
+  /* Kenarlıklar */
+  --line-1: #1F2A35;
+  --line-2: #2B3947;
+  --line-3: #3A4D60;
+
+  /* Tipografi */
+  --ink-1: #E8F0F7;
+  --ink-2: #A5B8CA;
+  --ink-3: #6E8499;
+  --ink-4: #4A5F73;
+
+  /* Yüksek kontrastlı uyarılar */
+  --cyan: #22D3EE;
+  --cyan-dim: rgba(34, 211, 238, 0.14);
+  --amber: #F59E0B;
+  --amber-dim: rgba(245, 158, 11, 0.15);
+  --red: #EF4444;
+  --red-dim: rgba(239, 68, 68, 0.16);
+  --green: #10B981;
+  --green-dim: rgba(16, 185, 129, 0.14);
+  --violet: #C58CFF;
+  --indigo: #9AA7FF;
+
+  /* Çift kodlama renkleri */
+  --kind-humint: #F2B84B;
+  --kind-imint: #4FD1E8;
+  --kind-osint: #9AA7FF;
+  --kind-rf: #C58CFF;
+
+  /* Yazı tipleri (sistem/yerel yedekli — tamamen çevrimdışı) */
+  --font-sans: "Inter", "SF Pro Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", ui-monospace, Consolas, monospace;
+
+  /* Sabit ızgara ölçüleri */
+  --topbar-h: 50px;
+  --col-left: 356px;
+  --col-right: 388px;
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+}

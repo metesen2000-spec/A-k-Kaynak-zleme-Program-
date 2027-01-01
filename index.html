@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0E1318" />
+  <title>HAREKÂT-İZ · Saha İstihbarat Akışı (DDIL OSINT Karar Destek)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230E1318'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2322D3EE' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2322D3EE'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/app.css" />
+</head>
+<body>
+  <!-- Yetki / Filigran katmanı -->
+  <div class="watermark-layer" aria-hidden="true">
+    <div class="watermark-text">HİZMETE ÖZEL · HAREKÂT-İZ · TATBİKAT / SENTETİK VERİ · ANALİST-07 · İZOLE AĞ (DDIL)</div>
+  </div>
+
+  <!-- 1. ÜST DURUM BANDI -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.3"/>
+          <circle cx="8" cy="8" r="2.2" fill="currentColor"/>
+          <path d="M8 0.8V3.2M8 12.8V15.2M0.8 8H3.2M12.8 8H15.2" stroke="currentColor" stroke-width="1.2"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">HAREKÂT-İZ</div>
+        <div class="brand-sub">Saha İstihbarat Akışı</div>
+      </div>
+    </div>
+
+    <!-- Aktif Mod & Modüller -->
+    <nav class="seg" aria-label="Çalışma Modları">
+      <button class="seg-btn active" data-mode="akis">Akış</button>
+      <button class="seg-btn" data-mode="dogrulama">Doğrulama</button>
+      <button class="seg-btn" data-mode="brifing">Brifing</button>
+      <button class="seg-btn" data-mode="uyari">Uyarı &amp; Matris <span class="badge-num hidden" id="alarmCountBadge">0</span></button>
+      <button class="seg-btn" data-mode="senkron">DDIL Senkron</button>
+      <button class="seg-btn" data-mode="kolaj">Mobil Kolaj (4)</button>
+    </nav>
+
+    <!-- Zaman Kaydırıcı (-48s .. CANLI) -->
+    <div class="time-box" title="Zaman kaydırıcı: geçmişe alındığında tüm harita, akış ve doğrulama puanları o ana göre yeniden hesaplanır">
+      <span class="time-live-dot" id="timeDot"></span>
+      <button class="time-btn" id="btnTimePlay" title="Zaman akışını oynat / duraklat">▶</button>
+      <input class="time-slider" id="timeSlider" type="range" min="-48" max="0" step="1" value="0" aria-label="Zaman kaydırıcı (-48 saat ile canlı arası)" />
+      <span class="time-readout" id="timeReadout">CANLI</span>
+      <button class="time-btn" id="btnTimeLive">CANLI</button>
+    </div>
+
+    <!-- Ağ Durumu & Yetki/Filigran Göstergesi -->
+    <div class="top-right">
+      <button class="net-pill net-izole" id="btnNetState" title="Ağ durumunu değiştir: İzole / Offline / Senkron">
+        <span class="dot"></span><span>İZOLE AĞ (DDIL)</span>
+      </button>
+      <div class="clearance-pill" title="Yetki seviyesi ve filigran göstergesi">HİZMETE ÖZEL · A-07</div>
+    </div>
+  </header>
+
+  <!-- TEK EKRANDA SENKRONİZE 3 SÜTUNLU KOMUTA MERKEZİ -->
+  <main class="workspace mode-akis" id="workspace" data-mobile-pane="map">
+    <!-- 2. SOL SÜTUN: CANLI HABER AKIŞI (FLOW) -->
+    <section class="pane pane-left" id="paneLeft" aria-label="Canlı Haber Akışı">
+      <div class="pane-head">
+        <div class="pane-title">CANLI AKIŞ (FLOW)</div>
+        <span class="pane-sub" id="flowStats">Yükleniyor…</span>
+      </div>
+
+      <div class="flow-controls">
+        <div class="flow-tabs" id="flowTabs"></div>
+        <div class="flow-search-row">
+          <input class="search-input" id="flowSearch" type="search" placeholder="Olay, sektör, küme ara…" />
+          <button class="icon-btn" id="btnReadLock" title="Okuma kilidi (L): gelen yeni raporları kuyruğa alır">🔓 KİLİT</button>
+          <button class="icon-btn primary" id="btnLivePulse" title="Yeni sentetik rapor akışı al">+ AKIŞ</button>
+        </div>
+        <div class="kind-filters" id="kindFilters"></div>
+      </div>
+
+      <div class="lock-banner hidden" id="lockBanner"></div>
+      <div class="flow-list" id="flowList"></div>
+
+      <div class="flow-footer">
+        <div class="health-strip" id="sourceHealth"></div>
+        <div class="flow-actions">
+          <button class="icon-btn" id="btnHealthModal">♥ Kaynaklar</button>
+          <button class="icon-btn" id="btnAuditModal">📷 Snapshot / Denetim</button>
+          <button class="icon-btn primary" id="btnImportModal">＋ RSS / JSON</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ORTA SÜTUN: KATMANLI DURUMSAL HARİTA -->
+    <section class="pane pane-center" id="paneCenter" aria-label="Katmanlı Durumsal Harita">
+      <canvas class="map-canvas" id="worldCanvas"></canvas>
+
+      <!-- Üst Harita Katman Araç Çubuğu -->
+      <div class="map-toolbar">
+        <div class="map-group" role="group" aria-label="Projeksiyon">
+          <button class="map-btn active" data-proj="flat">2B HARİTA</button>
+          <button class="map-btn" data-proj="globe">3B KÜRE</button>
+        </div>
+        <div class="map-group" role="group" aria-label="Taban Katmanı">
+          <button class="map-btn active" data-base="topo">TOPO</button>
+          <button class="map-btn" data-base="uydu">UYDU</button>
+          <button class="map-btn" data-base="radar">RADAR</button>
+          <button class="map-btn" data-base="ir">KIZILÖTESİ</button>
+        </div>
+        <div class="map-group" role="group" aria-label="Taktik Katmanlar">
+          <button class="map-btn active" data-layer="jamming">GPS/RF PARAZİT</button>
+          <button class="map-btn active" data-layer="risk">RİSK İNDEKSİ</button>
+          <button class="map-btn active-amber" data-layer="bridges">ÇELİŞKİ KÖPRÜSÜ</button>
+          <button class="map-btn" data-layer="terminator">GECE/GÜNDÜZ</button>
+        </div>
+      </div>
+
+      <!-- Çift Kodlama Efsanesi -->
+      <div class="map-legend" id="mapLegend" aria-label="Renk ve Şekil Çift Kodlama"></div>
+
+      <!-- Yakınlaştırma -->
+      <div class="map-zoom">
+        <button id="btnZoomIn" title="Yakınlaştır">+</button>
+        <button id="btnZoomOut" title="Uzaklaştır">−</button>
+        <button id="btnZoomReset" title="Harekât alanına odakla">◎</button>
+      </div>
+
+      <!-- Seçili İz Taktik Sensör PiP Önizleme -->
+      <div class="map-pip hidden" id="mapPip">
+        <div class="map-pip-head">
+          <span id="pipTitle" style="color:var(--cyan);font-weight:700">İZ</span>
+          <span style="color:var(--red)">● SENTETİK</span>
+        </div>
+        <canvas id="pipCanvas" width="224" height="92"></canvas>
+        <div class="map-pip-foot">
+          <span id="pipCoords"></span>
+          <span id="pipStatus"></span>
+        </div>
+      </div>
+
+      <!-- Gerilim / Risk İndeksi Şeridi -->
+      <div class="map-tension" aria-label="Bölgesel Gerilim İndeksi">
+        <div class="tension-head">
+          <div class="tension-k">Gerilim İndeksi</div>
+          <div class="tension-v" id="tensionGlobal">—</div>
+        </div>
+        <div class="sector-chips" id="sectorChips"></div>
+      </div>
+    </section>
+
+    <!-- 4. SAĞ SÜTUN: ÇAPRAZ DOĞRULAMA & KANIT PANELİ -->
+    <aside class="pane pane-right" id="paneRight" aria-label="Çapraz Doğrulama ve Kanıt Paneli">
+      <div class="pane-head">
+        <div class="pane-title">ÇAPRAZ DOĞRULAMA &amp; KANIT</div>
+        <span class="pane-sub">ADMIRALTY A1–F6</span>
+      </div>
+      <div class="evidence-body" id="evidenceBody"></div>
+      <div class="wf-bar" id="evidenceWf"></div>
+    </aside>
+
+    <!-- TAM EKRAN MODÜLLER (Brifing / Erken Uyarı / DDIL Senkron / App Store Kolajı) -->
+    <section class="hidden" id="moduleHost"></section>
+  </main>
+
+  <!-- MOBİL / SAHA TABLETİ ALT GEZİNTİ -->
+  <nav class="mobile-nav" id="mobileNav" aria-label="Mobil Gezinti">
+    <button data-mpane="map" class="active"><span>◎</span><span>Harita</span></button>
+    <button data-mpane="flow"><span>≡</span><span>Akış</span></button>
+    <button data-mpane="evidence"><span>◈</span><span>Doğrula</span></button>
+    <button data-mmode="uyari"><span>▲</span><span>Uyarı</span></button>
+    <button data-mmode="kolaj"><span>⊞</span><span>Kolaj</span></button>
+  </nav>
+
+  <!-- MODAL -->
+  <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong class="mono" id="modalTitle" style="font-size:12px;letter-spacing:0.06em">MODAL</strong>
+        <button class="icon-btn" id="modalClose">✕ KAPAT</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- BİLDİRİM TOASTLARI -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- ÇEVRİMDIŞI BETİKLER (HARİCİ BAĞIMLILIK YOK) -->
+  <script src="./js/core/util.js"></script>
+  <script src="./js/core/schema.js"></script>
+  <script src="./js/core/dedup.js"></script>
+  <script src="./js/core/scoring.js"></script>
+  <script src="./js/core/ingest.js"></script>
+  <script src="./js/core/alerts.js"></script>
+  <script src="./js/core/sync.js"></script>
+  <script src="./js/core/store.js"></script>
+  <script src="./js/data/world-data.js"></script>
+  <script src="./js/data/seed.js"></script>
+  <script src="./js/map/geo.js"></script>
+  <script src="./js/map/worldmap.js"></script>
+  <script src="./js/ui/icons.js"></script>
+  <script src="./js/ui/flow.js"></script>
+  <script src="./js/ui/evidence.js"></script>
+  <script src="./js/ui/modules.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

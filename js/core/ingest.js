@@ -9,6 +9,10 @@
 
   /* ================= Ayrıştırıcılar ================= */
   function tag(xml, name) { var m = new RegExp('<' + name + '[^>]*>([\\s\\S]*?)</' + name + '>', 'i').exec(xml); return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, '').trim() : ''; }
+  function attr(xml, name, attrName) {
+    var m = new RegExp('<' + name + '\\b[^>]*\\b' + attrName + '\\s*=\\s*[\\x22\\x27]([^\\x22\\x27]+)[\\x22\\x27]', 'i').exec(xml);
+    return m ? m[1] : '';
+  }
 
   /** RSS 2.0 / Atom (georss:point desteği). DOMParser gerektirmez → Node/Worker uyumlu. */
   function parseRSS(xml, sourceId) {
@@ -16,7 +20,10 @@
     while ((m = re.exec(xml))) {
       var x = m[0], point = tag(x, 'georss:point').split(/\s+/);
       var date = tag(x, 'pubDate') || tag(x, 'updated') || tag(x, 'dc:date');
-      items.push({ sourceId: sourceId, title: tag(x, 'title'), body: tag(x, 'description') || tag(x, 'summary') || tag(x, 'content'), ts: date ? Date.parse(date) : Date.now(), lat: point.length === 2 ? +point[0] : null, lon: point.length === 2 ? +point[1] : null, link: tag(x, 'link') });
+      var link = tag(x, 'link') || attr(x, 'link', 'href');
+      var body = tag(x, 'description') || tag(x, 'summary') || tag(x, 'content');
+      body = body.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      items.push({ sourceId: sourceId, title: tag(x, 'title'), body: body, ts: date ? Date.parse(date) : Date.now(), lat: point.length === 2 ? +point[0] : null, lon: point.length === 2 ? +point[1] : null, link: link });
     }
     return items;
   }

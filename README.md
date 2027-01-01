@@ -4,6 +4,9 @@ Kara kuvvetleri odaklı, çevrimdışı/izole ağ (**DDIL**) uyumlu, harita merk
 
 ## Öne Çıkan Özellikler
 
+- **Gerçek RSS/Atom/JSON Feed Katmanı:** RSS 2.0, Atom ve JSON Feed kaynakları periyodik olarak toplanır; ETag/Last-Modified ve Retry-After dikkate alınır. Tarayıcıda kaynak erişimi başarısız olursa salt okunur proxy fallback denenir.
+- **Kaynak Yönetimi:** Kaynak ekleme, aktif/pasif yapma, silme ve son erişim/hata durumları kaynak panelinden izlenebilir.
+- **Sürekli Güncelleme:** Aktif gerçek kaynaklar 5 dakikalık periyotla kontrol edilir; sentetik tatbikat akışı ayrı tutulur.
 - **Kendi Ürettiğimiz Çevrimdışı Dünya Haritası:** 202 ülke sınırını barındıran yerel vektör dünya haritası (`js/data/world-data.js`, ~178 KB). Çalışma zamanında hiçbir dış harita sunucusu veya CDN kullanmaz. **2B Web-Mercator** ve **3B Ortografik Küre** görünümleri arasında anında geçiş.
 - **Katmanlı Durumsal Harita:** Topografya, Uydu, Radar ve Kızılötesi taban katmanları; GPS/RF parazit altıgen ızgaraları, bölgesel Gerilim/Risk İndeksi baloncukları, Çelişki Köprüleri ve Gece/Gündüz terminatörü.
 - **Renk ve Şekil Çift Kodlaması:** `HUMINT` (▲ üçgen), `IMINT` (■ kare), `OSINT` (● daire), `RF/İz` (◆ elmas) + yüksek kontrastlı uyarılar (camgöbeği/doğrulanmış, kehribar/çelişki, kırmızı/kritik).

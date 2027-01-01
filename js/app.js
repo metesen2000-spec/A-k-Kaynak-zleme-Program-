@@ -32,6 +32,7 @@
     firedAlarms: {},
     view: [],
     lastMergeDemo: '',
+    liveCollector: null,
   };
 
   function $(id) { return document.getElementById(id); }
@@ -228,17 +229,73 @@
   }
 
   function showHealthModal() {
-    var srcs = Object.keys(state.engine.sources).map(function (id) { return state.engine.sources[id]; });
-    var html = srcs.map(function (s) {
-      var h = state.engine.sourceHealth(s, state.now);
-      var cls = h.state === 'ok' ? 'pill-green' : h.state === 'gecikmeli' ? 'pill-amber' : 'pill-red';
-      return '<div class="rep-row" style="display:flex;justify-content:space-between;align-items:center">' +
-        '<div><div>' + icons.kindIcon(s.kind, 11) + ' <strong>' + util.esc(s.name) + '</strong> <span class="pill mono">' + s.channel + '</span> <span class="pill mono">' + s.reliability + '</span></div>' +
-        '<div class="mono muted" style="font-size:10px">Köken: ' + util.esc(s.origin) + ' · Son başarılı çekim: ' + util.ago(s.lastOk, state.now) + ' · Alınan: ' + s.okCount + '</div></div>' +
-        '<span class="pill ' + cls + '">' + h.state.toUpperCase() + '</span>' +
+    var sources = state.liveCollector ? state.liveCollector.sources : [];
+    var liveRows = sources.map(function (s) {
+      var live = state.engine.sources[s.id] || s;
+      var h = live.lastError ? 'kopuk' : live.lastOk ? 'ok' : 'gecikmeli';
+      var cls = h === 'ok' ? 'pill-green' : h === 'gecikmeli' ? 'pill-amber' : 'pill-red';
+      var status = live.lastErrorText ? 'Hata: ' + live.lastErrorText : (live.lastOk ? 'Son başarılı: ' + util.ago(live.lastOk, state.now) : 'Henüz çekilmedi');
+      return '<div class="rep-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+        '<div style="min-width:0"><div><strong>' + util.esc(s.name) + '</strong> <span class="pill mono">' + util.esc(s.type || 'rss') + '</span> <span class="pill mono">' + util.esc(s.reliability || 'C') + '</span></div>' +
+        '<div class="mono muted" style="font-size:10px;overflow-wrap:anywhere">' + util.esc(s.feedUrl) + '</div>' +
+        '<div class="mono muted" style="font-size:10px">' + util.esc(status) + '</div></div>' +
+        '<div style="display:flex;gap:5px;align-items:center;flex-shrink:0"><span class="pill ' + cls + '">' + (h === 'ok' ? 'ERİŞİM OK' : h === 'gecikmeli' ? 'BEKLİYOR' : 'HATA') + '</span>' +
+        '<button class="icon-btn" data-toggle-live-source="' + s.id + '">' + (s.active === false ? 'PASİF' : 'AKTİF') + '</button>' +
+        '<button class="icon-btn" data-delete-live-source="' + s.id + '">SİL</button></div>' +
       '</div>';
     }).join('');
-    openModal('Kaynak Sağlığı & Kalp Atışı İzleme', html);
+    var seedRows = Object.keys(state.engine.sources).filter(function (id) { return id.indexOf('live-') !== 0; }).map(function (id) {
+      var s = state.engine.sources[id], h = state.engine.sourceHealth(s, state.now);
+      var cls = h.state === 'ok' ? 'pill-green' : h.state === 'gecikmeli' ? 'pill-amber' : 'pill-red';
+      return '<div class="rep-row" style="display:flex;justify-content:space-between;align-items:center"><div><div>' +
+        icons.kindIcon(s.kind, 11) + ' <strong>' + util.esc(s.name) + '</strong> <span class="pill mono">' + s.channel + '</span> <span class="pill mono">' + s.reliability + '</span></div>' +
+        '<div class="mono muted" style="font-size:10px">Köken: ' + util.esc(s.origin) + ' · Son başarılı çekim: ' + util.ago(s.lastOk, state.now) + ' · Alınan: ' + s.okCount + '</div></div>' +
+        '<span class="pill ' + cls + '">' + h.state.toUpperCase() + '</span></div>';
+    }).join('');
+    var html =
+      '<form id="liveSourceForm" class="form-grid">' +
+        '<label class="field">Kaynak adı<input name="name" placeholder="Örnek: NATO News"/></label>' +
+        '<label class="field">RSS/API adresi<input name="feedUrl" placeholder="https://.../rss.xml"/></label>' +
+        '<label class="field">Ana URL<input name="url" placeholder="https://..."/></label>' +
+        '<label class="field">Tür<select name="type"><option value="rss">RSS 2.0 / Atom</option><option value="json">JSON Feed</option><option value="api">Resmî API</option></select></label>' +
+        '<label class="field">Ülke<input name="country" placeholder="INT"/></label>' +
+        '<label class="field">Dil<input name="language" placeholder="en"/></label>' +
+        '<label class="field">Kategori<input name="category" placeholder="Jeopolitik"/></label>' +
+        '<label class="field">Güvenilirlik<select name="reliability"><option>A</option><option selected>B</option><option>C</option><option>D</option><option>E</option></select></label>' +
+        '<label class="field">Kontrol aralığı (sn)<input name="heartbeatSec" type="number" min="60" value="300"/></label>' +
+        '<div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:6px"><button type="submit" class="icon-btn primary">+ KAYNAK EKLE</button><button type="button" class="icon-btn" id="btnCollectLive">ŞİMDİ ÇEK</button></div>' +
+      '</form>' +
+      '<div class="ev-sec-head" style="margin-top:10px">GERÇEK RSS KAYNAKLARI (' + sources.length + ')</div>' +
+      (liveRows || '<div class="muted">Kaynak yok.</div>') +
+      '<div class="ev-sec-head" style="margin-top:10px">TATBİKAT / İÇE AKTARMA KAYNAKLARI</div>' + seedRows;
+    openModal('Gerçek Kaynaklar & Kaynak Yönetimi', html, function (body) {
+      body.querySelector('#btnCollectLive').onclick = function () { actions.collectLiveFeeds(); showHealthModal(); };
+      body.querySelector('#liveSourceForm').onsubmit = function (e) {
+        e.preventDefault();
+        var fd = new FormData(e.target);
+        var source = { name: fd.get('name'), feedUrl: fd.get('feedUrl'), url: fd.get('url') || fd.get('feedUrl'), type: fd.get('type'), country: fd.get('country'), language: fd.get('language'), category: fd.get('category'), reliability: fd.get('reliability'), heartbeatSec: +fd.get('heartbeatSec') || 300, active: true };
+        if (!source.name || !/^https?:\/\//i.test(source.feedUrl || '')) { toast('Kaynak adı ve geçerli http(s) adresi gerekli', 'red'); return; }
+        state.liveCollector.add(source);
+        state.store.kvSet('liveSources', state.liveCollector.sources);
+        toast('Kaynak eklendi: ' + source.name);
+        showHealthModal();
+      };
+      body.querySelectorAll('[data-toggle-live-source]').forEach(function (button) {
+        button.onclick = function () {
+          var id = button.getAttribute('data-toggle-live-source'), s = state.liveCollector.sources.find(function (x) { return x.id === id; });
+          if (s) state.liveCollector.update(id, { active: s.active === false });
+          state.store.kvSet('liveSources', state.liveCollector.sources);
+          showHealthModal();
+        };
+      });
+      body.querySelectorAll('[data-delete-live-source]').forEach(function (button) {
+        button.onclick = function () {
+          var id = button.getAttribute('data-delete-live-source');
+          if (!window.confirm('Bu kaynağı silmek istiyor musunuz?')) return;
+          state.liveCollector.remove(id); state.store.kvSet('liveSources', state.liveCollector.sources); showHealthModal();
+        };
+      });
+    });
   }
 
   function showImportModal() {
@@ -392,6 +449,18 @@
     ackAllAlarms: function () {
       state.alarms.forEach(function (a) { a.ack = true; });
       renderWorkspace();
+    },
+    collectLiveFeeds: function () {
+      if (!state.liveCollector) return;
+      toast('Gerçek kaynaklara bağlanılıyor…');
+      state.liveCollector.collectAll().then(function (results) {
+        var ok = results.filter(function (r) { return r.ingested || r.notModified; }).length;
+        var errors = results.filter(function (r) { return r.error; }).length;
+        state.store.flush(state.engine);
+        refreshView();
+        renderWorkspace();
+        toast(ok ? 'Gerçek kaynak kontrolü: ' + ok + ' başarılı, ' + errors + ' hata' : 'Gerçek kaynaklara erişilemedi · ' + errors + ' hata', ok ? '' : 'amber');
+      });
     },
     injectLiveTick: function () {
       state.now = Date.now();
@@ -559,6 +628,14 @@
         state.store.appendAudit('INIT_SCENARIO', 'seed', 'Sentetik tatbikat senaryosu yüklendi');
         state.store.flush(state.engine);
       }
+      state.store.kvGet('liveSources', HI.DEFAULT_LIVE_SOURCES).then(function (liveSources) {
+        state.liveCollector = new HI.LiveFeeds(state.engine, { sources: liveSources });
+        state.liveCollector.register();
+        actions.collectLiveFeeds();
+      }).catch(function () {
+        state.liveCollector = new HI.LiveFeeds(state.engine);
+        state.liveCollector.register();
+      });
       // İlk alarm değerlendirmesi
       state.engine.order.forEach(function (id) {
         var cl = state.engine.clusters[id]; if (!cl) return;
@@ -602,6 +679,11 @@
         if (state.net === 'offline' || state.sliderHours < 0) return;
         actions.injectLiveTick();
       }, 24000);
+
+      setInterval(function () {
+        if (state.net === 'offline' || state.sliderHours < 0) return;
+        actions.collectLiveFeeds();
+      }, 5 * 60 * 1000);
 
       // Çevrimdışı PWA Service Worker
       if ('serviceWorker' in navigator && location.protocol !== 'file:') {
